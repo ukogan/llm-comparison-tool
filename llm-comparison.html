@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Comparison Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .config-section {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            background: #fafafa;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .config-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .config-item label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .config-item input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .prompt-section {
+            padding: 20px;
+        }
+
+        .prompt-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: transform 0.2s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-section {
+            padding: 20px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+
+        .result-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            background: white;
+        }
+
+        .result-header {
+            padding: 15px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-model {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .result-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .result-content {
+            padding: 15px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .error-content {
+            color: #721c24;
+            font-style: italic;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .toggle-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .toggle {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #2196F3;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .auth-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 400px;
+        }
+
+        .auth-success {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            border-radius: 6px;
+            color: #155724;
+        }
+
+        .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background: #c82333;
+        }
+
+        .prompt-section.disabled,
+        .results-section.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>LLM Comparison Tool</h1>
+            <p>Send prompts to multiple language models and compare their responses</p>
+        </div>
+
+        <div class="config-section" id="auth-section">
+            <h3>Authentication</h3>
+            <div class="auth-container" id="auth-container">
+                <div class="config-item">
+                    <label for="master-password">Master Password</label>
+                    <input type="password" id="master-password" placeholder="Enter your master password">
+                </div>
+                <button class="submit-btn" id="auth-btn">Unlock API Keys</button>
+            </div>
+            <div class="auth-success" id="auth-success" style="display: none;">
+                <span style="color: #155724;">🔓 Authenticated successfully</span>
+                <button class="logout-btn" id="logout-btn">Logout</button>
+            </div>
+        </div>
+
+        <div class="config-section" id="model-config" style="display: none;">
+            <h3>Model Configuration</h3>
+            <div class="toggle-section">
+                <span>Enable Models:</span>
+                <label class="toggle">
+                    <input type="checkbox" id="enable-gpt4" checked>
+                    <span class="slider"></span>
+                </label>
+                <span>GPT-4</span>
+                
+                <label class="toggle">
+                    <input type="checkbox" id="enable-claude" checked>
+                    <span class="slider"></span>
+                </label>
+                <span>Claude</span>
+                
+                <label class="toggle">
+                    <input type="checkbox" id="enable-gemini" checked>
+                    <span class="slider"></span>
+                </label>
+                <span>Gemini</span>
+            </div>
+        </div>
+
+        <div class="prompt-section" id="prompt-section">
+            <h3>Your Prompt</h3>
+            <textarea 
+                class="prompt-textarea" 
+                id="prompt-input" 
+                placeholder="Enter your prompt here..."
+                disabled></textarea>
+            <button class="submit-btn" id="submit-btn" disabled>Compare Responses</button>
+        </div>
+
+        <div class="results-section" id="results-section" style="display: none;">
+            <h3>Results</h3>
+            <div class="results-grid" id="results-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        class LLMComparison {
+            constructor() {
+                this.submitBtn = document.getElementById('submit-btn');
+                this.promptInput = document.getElementById('prompt-input');
+                this.resultsSection = document.getElementById('results-section');
+                this.resultsGrid = document.getElementById('results-grid');
+                this.authBtn = document.getElementById('auth-btn');
+                this.masterPasswordInput = document.getElementById('master-password');
+                this.authContainer = document.getElementById('auth-container');
+                this.authSuccess = document.getElementById('auth-success');
+                this.modelConfig = document.getElementById('model-config');
+                this.logoutBtn = document.getElementById('logout-btn');
+                
+                this.authenticated = false;
+                this.apiKeys = null;
+                
+                this.setupEventListeners();
+                this.checkAuthStatus();
+            }
+
+            setupEventListeners() {
+                this.submitBtn.addEventListener('click', () => this.compareResponses());
+                this.authBtn.addEventListener('click', () => this.authenticate());
+                this.logoutBtn.addEventListener('click', () => this.logout());
+                
+                this.promptInput.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.key === 'Enter' && this.authenticated) {
+                        this.compareResponses();
+                    }
+                });
+
+                this.masterPasswordInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        this.authenticate();
+                    }
+                });
+            }
+
+            async checkAuthStatus() {
+                try {
+                    const response = await fetch('/api/health');
+                    const data = await response.json();
+                    
+                    if (data.authenticated) {
+                        await this.loadApiKeys();
+                        this.setAuthenticatedState();
+                    }
+                    
+                    if (!data.hasSecretsFile) {
+                        alert('No secrets file found. Please run "npm run setup" first to configure your API keys.');
+                    }
+                } catch (error) {
+                    console.error('Failed to check auth status:', error);
+                }
+            }
+
+            async authenticate() {
+                const password = this.masterPasswordInput.value;
+                if (!password) {
+                    alert('Please enter your master password');
+                    return;
+                }
+
+                this.authBtn.disabled = true;
+                this.authBtn.textContent = 'Authenticating...';
+
+                try {
+                    const response = await fetch('/api/auth', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ password })
+                    });
+
+                    if (response.ok) {
+                        await this.loadApiKeys();
+                        this.setAuthenticatedState();
+                        this.masterPasswordInput.value = '';
+                    } else {
+                        const error = await response.json();
+                        alert(error.error || 'Authentication failed');
+                    }
+                } catch (error) {
+                    alert('Authentication failed: ' + error.message);
+                } finally {
+                    this.authBtn.disabled = false;
+                    this.authBtn.textContent = 'Unlock API Keys';
+                }
+            }
+
+            async loadApiKeys() {
+                try {
+                    const response = await fetch('/api/keys');
+                    if (response.ok) {
+                        this.apiKeys = await response.json();
+                        return true;
+                    }
+                    return false;
+                } catch (error) {
+                    console.error('Failed to load API keys:', error);
+                    return false;
+                }
+            }
+
+            setAuthenticatedState() {
+                this.authenticated = true;
+                this.authContainer.style.display = 'none';
+                this.authSuccess.style.display = 'flex';
+                this.modelConfig.style.display = 'block';
+                this.promptInput.disabled = false;
+                this.submitBtn.disabled = false;
+            }
+
+            async logout() {
+                try {
+                    await fetch('/api/logout', { method: 'POST' });
+                } catch (error) {
+                    console.error('Logout error:', error);
+                }
+                
+                this.authenticated = false;
+                this.apiKeys = null;
+                this.authContainer.style.display = 'block';
+                this.authSuccess.style.display = 'none';
+                this.modelConfig.style.display = 'none';
+                this.promptInput.disabled = true;
+                this.submitBtn.disabled = true;
+                this.resultsSection.style.display = 'none';
+            }
+
+            async compareResponses() {
+                const prompt = this.promptInput.value.trim();
+                if (!prompt) {
+                    alert('Please enter a prompt');
+                    return;
+                }
+
+                this.submitBtn.disabled = true;
+                this.submitBtn.textContent = 'Sending...';
+                this.resultsSection.style.display = 'block';
+                this.resultsGrid.innerHTML = '';
+
+                const models = this.getEnabledModels();
+                const promises = models.map(model => this.queryModel(model, prompt));
+
+                await Promise.allSettled(promises);
+
+                this.submitBtn.disabled = false;
+                this.submitBtn.textContent = 'Compare Responses';
+            }
+
+            getEnabledModels() {
+                const models = [];
+                
+                if (document.getElementById('enable-gpt4').checked && this.apiKeys?.openai_api_key) {
+                    models.push({
+                        name: 'GPT-4',
+                        id: 'gpt4'
+                    });
+                }
+                
+                if (document.getElementById('enable-claude').checked && this.apiKeys?.anthropic_api_key) {
+                    models.push({
+                        name: 'Claude',
+                        id: 'claude'
+                    });
+                }
+                
+                if (document.getElementById('enable-gemini').checked && this.apiKeys?.google_api_key) {
+                    models.push({
+                        name: 'Gemini',
+                        id: 'gemini'
+                    });
+                }
+                
+                return models;
+            }
+
+            createResultCard(model) {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.innerHTML = `
+                    <div class="result-header">
+                        <span class="result-model">${model.name}</span>
+                        <span class="result-status status-loading">
+                            <span class="loading-spinner"></span> Loading...
+                        </span>
+                    </div>
+                    <div class="result-content" id="content-${model.id}">
+                        Waiting for response...
+                    </div>
+                `;
+                this.resultsGrid.appendChild(card);
+                return card;
+            }
+
+            async queryModel(model, prompt) {
+                const card = this.createResultCard(model);
+                const statusElement = card.querySelector('.result-status');
+                const contentElement = card.querySelector('.result-content');
+
+                try {
+                    let response;
+                    
+                    switch (model.id) {
+                        case 'gpt4':
+                            response = await this.queryOpenAI(prompt);
+                            break;
+                        case 'claude':
+                            response = await this.queryClaude(prompt);
+                            break;
+                        case 'gemini':
+                            response = await this.queryGemini(prompt);
+                            break;
+                        default:
+                            throw new Error('Unknown model');
+                    }
+
+                    statusElement.className = 'result-status status-success';
+                    statusElement.textContent = 'Success';
+                    contentElement.textContent = response;
+                    
+                } catch (error) {
+                    statusElement.className = 'result-status status-error';
+                    statusElement.textContent = 'Error';
+                    contentElement.className = 'result-content error-content';
+                    contentElement.textContent = `Error: ${error.message}`;
+                }
+            }
+
+            async queryOpenAI(prompt) {
+                const response = await fetch('/api/openai', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: 'gpt-4',
+                        messages: [{ role: 'user', content: prompt }],
+                        max_tokens: 1000
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'OpenAI API error');
+                }
+
+                const data = await response.json();
+                return data.choices[0].message.content;
+            }
+
+            async queryClaude(prompt) {
+                const response = await fetch('/api/anthropic', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: 'claude-3-sonnet-20240229',
+                        max_tokens: 1000,
+                        messages: [{ role: 'user', content: prompt }]
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'Anthropic API error');
+                }
+
+                const data = await response.json();
+                return data.content[0].text;
+            }
+
+            async queryGemini(prompt) {
+                const response = await fetch('/api/google', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'Google AI API error');
+                }
+
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            }
+        }
+
+        // Initialize the app when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new LLMComparison();
+        });
+    </script>
+</body>
+</html>
